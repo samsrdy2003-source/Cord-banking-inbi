@@ -1,0 +1,468 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedDosen() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'samsrdy2003@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedDosen() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidRole(role) {
+      return role in ['CS', 'TELLER', 'AO', 'SUPERVISOR', 'NASABAH'];
+    }
+
+    function isValidDevicePlatform(platform) {
+      return platform in ['Android App', 'Web / Komputer'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['PENDING', 'APPROVED', 'REJECTED'];
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string &&
+             url.size() <= 400 &&
+             (url == '' || url.matches('^https?://[^\\s]+$'));
+    }
+
+    function isValidAdminMarker(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidClassRoom(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.classCode is string && data.classCode.size() >= 4 && data.classCode.size() <= 40 &&
+             data.classCode.matches('^[A-Z0-9_\\-]+$') &&
+             data.sessionTitle is string && data.sessionTitle.size() >= 1 && data.sessionTitle.size() <= 120 &&
+             data.lecturerName is string && data.lecturerName.size() >= 1 && data.lecturerName.size() <= 80 &&
+             (!('activeScenario' in data) || (data.activeScenario is string && data.activeScenario.size() <= 300)) &&
+             (!('appDownloadLink' in data) || isValidOptionalUrl(data.appDownloadLink)) &&
+             data.approvalRequired is bool &&
+             data.roleplayOpen is bool &&
+             data.appKeyShared is bool &&
+             data.accessKeySalt is string && data.accessKeySalt.size() <= 64 &&
+             data.accessKeyHash is string && (data.accessKeyHash == '' || data.accessKeyHash.size() == 64) &&
+             (!('accessKeyHint' in data) || (data.accessKeyHint is string && data.accessKeyHint.size() <= 100)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidJoinRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.classId is string && data.classId.size() >= 4 && data.classId.size() <= 40 &&
+             data.classOwnerId is string && data.classOwnerId.size() >= 1 && data.classOwnerId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80 &&
+             data.studentEmail is string && data.studentEmail.size() >= 3 && data.studentEmail.size() <= 120 &&
+             (!('nim' in data) || (data.nim is string && data.nim.size() <= 30)) &&
+             data.requestedRole is string && isValidRole(data.requestedRole) &&
+             data.assignedRole is string && isValidRole(data.assignedRole) &&
+             data.devicePlatform is string && isValidDevicePlatform(data.devicePlatform) &&
+             data.status is string && isValidStatus(data.status) &&
+             data.verifiedKeyHash is string && data.verifiedKeyHash.size() == 64 &&
+             (!('reviewerNote' in data) || (data.reviewerNote is string && data.reviewerNote.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStaffRole(role) {
+      return role in ['CS', 'TELLER', 'AO', 'SUPERVISOR', 'DOSEN'];
+    }
+
+    function isValidStaffCredential(data) {
+      return data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
+             data.username.matches('^[a-z0-9_]+$') &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.role is string && isValidStaffRole(data.role) &&
+             data.unit is string && data.unit.size() <= 80 &&
+             data.classId is string && data.classId.size() >= 4 && data.classId.size() <= 40 &&
+             data.classOwnerId is string && data.classOwnerId.size() >= 1 && data.classOwnerId.size() <= 128 &&
+             data.passwordSalt is string && data.passwordSalt.size() >= 16 && data.passwordSalt.size() <= 64 &&
+             data.passwordHash is string && data.passwordHash.size() == 64 &&
+             data.enabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRegulationCategory(category) {
+      return category in ['PSAK Syariah', 'Fatwa DSN-MUI', 'SOP & OJK', 'SAK Konvensional'];
+    }
+
+    function isValidRegulation(data) {
+      return data.regId is string && data.regId.size() >= 2 && data.regId.size() <= 64 &&
+             data.regId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.code is string && data.code.size() >= 2 && data.code.size() <= 40 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+             data.category is string && isValidRegulationCategory(data.category) &&
+             data.relatedModule is string && data.relatedModule.size() >= 2 && data.relatedModule.size() <= 60 &&
+             data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 1500 &&
+             data.journalGuide is string && data.journalGuide.size() <= 800 &&
+             data.keywords is list && data.keywords.size() <= 20 &&
+             (data.keywords.size() == 0 || data.keywords[0] is string) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClassLedger(data) {
+      return data.classId is string && data.classId.size() >= 4 && data.classId.size() <= 40 &&
+             data.classOwnerId is string && data.classOwnerId.size() >= 1 && data.classOwnerId.size() <= 128 &&
+             data.customers is list && data.customers.size() <= 200 &&
+             (data.customers.size() == 0 || data.customers[0] is map) &&
+             data.transactions is list && data.transactions.size() <= 300 &&
+             (data.transactions.size() == 0 || data.transactions[0] is map) &&
+             data.financings is list && data.financings.size() <= 200 &&
+             (data.financings.size() == 0 || data.financings[0] is map) &&
+             data.journalEntries is list && data.journalEntries.size() <= 500 &&
+             (data.journalEntries.size() == 0 || data.journalEntries[0] is map) &&
+             data.bosmRequests is list && data.bosmRequests.size() <= 100 &&
+             (data.bosmRequests.size() == 0 || data.bosmRequests[0] is map) &&
+             data.nextCifSeq is int && data.nextCifSeq >= 1 && data.nextCifSeq <= 1000000 &&
+             data.nextAccountSeq is int && data.nextAccountSeq >= 7100000000 && data.nextAccountSeq <= 7999999999 &&
+             data.nextTxSeq is int && data.nextTxSeq >= 1000 && data.nextTxSeq <= 10000000 &&
+             data.nextContractSeq is int && data.nextContractSeq >= 1 && data.nextContractSeq <= 1000000 &&
+             (!('convCustomers' in data) || (data.convCustomers is list && data.convCustomers.size() <= 200 && (data.convCustomers.size() == 0 || data.convCustomers[0] is map))) &&
+             (!('convTransactions' in data) || (data.convTransactions is list && data.convTransactions.size() <= 300 && (data.convTransactions.size() == 0 || data.convTransactions[0] is map))) &&
+             (!('convCredits' in data) || (data.convCredits is list && data.convCredits.size() <= 200 && (data.convCredits.size() == 0 || data.convCredits[0] is map))) &&
+             (!('convJournals' in data) || (data.convJournals is list && data.convJournals.size() <= 500 && (data.convJournals.size() == 0 || data.convJournals[0] is map))) &&
+             (!('convNextCifSeq' in data) || (data.convNextCifSeq is int && data.convNextCifSeq >= 1 && data.convNextCifSeq <= 1000000)) &&
+             (!('convNextAccountSeq' in data) || (data.convNextAccountSeq is int && data.convNextAccountSeq >= 1100000000 && data.convNextAccountSeq <= 1999999999)) &&
+             (!('convNextTxSeq' in data) || (data.convNextTxSeq is int && data.convNextTxSeq >= 2000 && data.convNextTxSeq <= 10000000)) &&
+             (!('convNextContractSeq' in data) || (data.convNextContractSeq is int && data.convNextContractSeq >= 1 && data.convNextContractSeq <= 1000000)) &&
+             data.lastUpdatedByEmail is string && data.lastUpdatedByEmail.size() <= 120 &&
+             data.lastUpdatedByRole is string && data.lastUpdatedByRole.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isClassDosen(classId) {
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(/databases/$(database)/documents/class_rooms/$(classId)) &&
+         get(/databases/$(database)/documents/class_rooms/$(classId)).data.ownerId == request.auth.uid)
+      );
+    }
+
+    function isClassAppKeyShared(classId) {
+      return exists(/databases/$(database)/documents/class_rooms/$(classId)) &&
+             get(/databases/$(database)/documents/class_rooms/$(classId)).data.appKeyShared == true &&
+             get(/databases/$(database)/documents/class_rooms/$(classId)).data.accessKeyHash.size() == 64;
+    }
+
+    function isApprovedMember(classId) {
+      return isSignedIn() &&
+             isClassAppKeyShared(classId) &&
+             exists(/databases/$(database)/documents/class_rooms/$(classId)/join_requests/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/class_rooms/$(classId)/join_requests/$(request.auth.uid)).data.status == 'APPROVED' &&
+             get(/databases/$(database)/documents/class_rooms/$(classId)/join_requests/$(request.auth.uid)).data.verifiedKeyHash ==
+               get(/databases/$(database)/documents/class_rooms/$(classId)).data.accessKeyHash;
+    }
+
+    function isClassRoleplayOpen(classId) {
+      return exists(/databases/$(database)/documents/class_rooms/$(classId)) &&
+             get(/databases/$(database)/documents/class_rooms/$(classId)).data.roleplayOpen == true;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isBootstrappedDosen() &&
+                       isValidId(userId) &&
+                       isValidAdminMarker(incoming()) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'createdAt']);
+      allow update: if false;
+      allow delete: if isBootstrappedDosen() && isValidId(userId);
+    }
+
+    match /syariah_regulations/{regId} {
+      allow get: if isSignedIn() && isValidId(regId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(regId) &&
+                       isValidRegulation(incoming()) &&
+                       isAdmin() &&
+                       incoming().regId == regId &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'regId', 'code', 'title', 'category', 'relatedModule',
+                         'summary', 'journalGuide', 'keywords', 'authorUid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'regId', 'code', 'title', 'category', 'relatedModule',
+                         'summary', 'journalGuide', 'keywords', 'authorUid',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(regId) &&
+                       isValidRegulation(incoming()) &&
+                       isAdmin() &&
+                       incoming().regId == existing().regId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'code', 'title', 'category', 'relatedModule',
+                         'summary', 'journalGuide', 'keywords', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(regId) && isAdmin();
+    }
+
+    match /class_rooms/{classId} {
+      allow get: if isSignedIn() && isValidId(classId);
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(classId) &&
+                       isValidClassRoom(incoming()) &&
+                       (classId != 'INBI-PBS-2026' || isBootstrappedDosen()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().classCode == classId &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'classCode', 'sessionTitle', 'lecturerName',
+                         'approvalRequired', 'roleplayOpen', 'appKeyShared',
+                         'accessKeySalt', 'accessKeyHash', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'classCode', 'sessionTitle', 'lecturerName',
+                         'activeScenario', 'appDownloadLink', 'approvalRequired',
+                         'roleplayOpen', 'appKeyShared', 'accessKeySalt', 'accessKeyHash',
+                         'accessKeyHint', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(classId) &&
+                       isValidClassRoom(incoming()) &&
+                       (existing().ownerId == request.auth.uid || isAdmin()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().classCode == existing().classCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'sessionTitle', 'lecturerName', 'activeScenario',
+                         'appDownloadLink', 'approvalRequired', 'roleplayOpen',
+                         'appKeyShared', 'accessKeySalt', 'accessKeyHash',
+                         'accessKeyHint', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(classId) &&
+                       (existing().ownerId == request.auth.uid || isAdmin());
+
+      match /join_requests/{studentUid} {
+        allow get: if isSignedIn() &&
+                      isValidId(classId) &&
+                      isValidId(studentUid) &&
+                      (request.auth.uid == studentUid ||
+                       resource.data.classOwnerId == request.auth.uid ||
+                       isAdmin());
+
+        allow list: if isSignedIn() &&
+                       (resource.data.classOwnerId == request.auth.uid ||
+                        resource.data.userId == request.auth.uid ||
+                        isAdmin());
+
+        allow create: if isSignedIn() &&
+                         isValidId(classId) &&
+                         isValidId(studentUid) &&
+                         isValidJoinRequest(incoming()) &&
+                         request.auth.uid == studentUid &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().classId == classId &&
+                         incoming().studentEmail == request.auth.token.email &&
+                         incoming().status == 'PENDING' &&
+                         incoming().assignedRole == incoming().requestedRole &&
+                         incoming().keys().hasAll([
+                           'userId', 'classId', 'classOwnerId', 'studentName',
+                           'studentEmail', 'requestedRole', 'assignedRole',
+                           'devicePlatform', 'status', 'verifiedKeyHash',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'classId', 'classOwnerId', 'studentName',
+                           'studentEmail', 'nim', 'requestedRole', 'assignedRole',
+                           'devicePlatform', 'status', 'verifiedKeyHash', 'reviewerNote',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isClassAppKeyShared(classId) &&
+                         get(/databases/$(database)/documents/class_rooms/$(classId)).data.ownerId == incoming().classOwnerId &&
+                         incoming().verifiedKeyHash == get(/databases/$(database)/documents/class_rooms/$(classId)).data.accessKeyHash;
+
+        allow update: if isSignedIn() &&
+                         isValidId(classId) &&
+                         isValidId(studentUid) &&
+                         isValidJoinRequest(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().classId == existing().classId &&
+                         incoming().classOwnerId == existing().classOwnerId &&
+                         incoming().studentEmail == existing().studentEmail &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (
+                             (existing().classOwnerId == request.auth.uid || isAdmin()) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'assignedRole', 'reviewerNote', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             request.auth.uid == studentUid &&
+                             isClassAppKeyShared(classId) &&
+                             incoming().verifiedKeyHash == get(/databases/$(database)/documents/class_rooms/$(classId)).data.accessKeyHash &&
+                             incoming().status == 'PENDING' &&
+                             incoming().assignedRole == incoming().requestedRole &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'studentName', 'nim', 'requestedRole', 'assignedRole',
+                               'devicePlatform', 'status', 'verifiedKeyHash', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() &&
+                         isValidId(classId) &&
+                         isValidId(studentUid) &&
+                         (request.auth.uid == studentUid ||
+                          existing().classOwnerId == request.auth.uid ||
+                          isAdmin());
+      }
+
+      match /staff_credentials/{credId} {
+        allow get: if isSignedIn() &&
+                      isValidId(classId) &&
+                      isValidId(credId) &&
+                      (isClassDosen(classId) || isApprovedMember(classId));
+
+        allow list: if isSignedIn() &&
+                       isValidId(classId) &&
+                       isClassDosen(classId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(classId) &&
+                         isValidId(credId) &&
+                         isValidStaffCredential(incoming()) &&
+                         isClassDosen(classId) &&
+                         incoming().username == credId &&
+                         incoming().classId == classId &&
+                         incoming().keys().hasAll([
+                           'username', 'displayName', 'role', 'unit',
+                           'classId', 'classOwnerId', 'passwordSalt', 'passwordHash',
+                           'enabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'username', 'displayName', 'role', 'unit',
+                           'classId', 'classOwnerId', 'passwordSalt', 'passwordHash',
+                           'enabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         get(/databases/$(database)/documents/class_rooms/$(classId)).data.ownerId == incoming().classOwnerId;
+
+        allow update: if isSignedIn() &&
+                         isValidId(classId) &&
+                         isValidId(credId) &&
+                         isValidStaffCredential(incoming()) &&
+                         isClassDosen(classId) &&
+                         incoming().username == existing().username &&
+                         incoming().classId == existing().classId &&
+                         incoming().classOwnerId == existing().classOwnerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'role', 'unit', 'passwordSalt', 'passwordHash',
+                           'enabled', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(classId) &&
+                         isValidId(credId) &&
+                         isClassDosen(classId);
+      }
+
+      match /ledgers/{ledgerId} {
+        allow list: if false;
+
+        allow get: if isSignedIn() &&
+                      isValidId(classId) &&
+                      ledgerId == 'main' &&
+                      (resource.data.classOwnerId == request.auth.uid ||
+                       isAdmin() ||
+                       isApprovedMember(classId));
+
+        allow create: if isSignedIn() &&
+                         isValidId(classId) &&
+                         ledgerId == 'main' &&
+                         isValidClassLedger(incoming()) &&
+                         incoming().classId == classId &&
+                         incoming().keys().hasAll([
+                           'classId', 'classOwnerId', 'customers', 'transactions',
+                           'financings', 'journalEntries', 'bosmRequests',
+                           'nextCifSeq', 'nextAccountSeq', 'nextTxSeq', 'nextContractSeq',
+                           'convCustomers', 'convTransactions', 'convCredits', 'convJournals',
+                           'convNextCifSeq', 'convNextAccountSeq', 'convNextTxSeq', 'convNextContractSeq',
+                           'lastUpdatedByEmail', 'lastUpdatedByRole', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'classId', 'classOwnerId', 'customers', 'transactions',
+                           'financings', 'journalEntries', 'bosmRequests',
+                           'nextCifSeq', 'nextAccountSeq', 'nextTxSeq', 'nextContractSeq',
+                           'convCustomers', 'convTransactions', 'convCredits', 'convJournals',
+                           'convNextCifSeq', 'convNextAccountSeq', 'convNextTxSeq', 'convNextContractSeq',
+                           'lastUpdatedByEmail', 'lastUpdatedByRole', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isClassDosen(classId) &&
+                         get(/databases/$(database)/documents/class_rooms/$(classId)).data.ownerId == incoming().classOwnerId;
+
+        allow update: if isSignedIn() &&
+                         isValidId(classId) &&
+                         ledgerId == 'main' &&
+                         isValidClassLedger(incoming()) &&
+                         incoming().classId == existing().classId &&
+                         incoming().classOwnerId == existing().classOwnerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'customers', 'transactions', 'financings', 'journalEntries',
+                           'bosmRequests', 'nextCifSeq', 'nextAccountSeq', 'nextTxSeq',
+                           'nextContractSeq',
+                           'convCustomers', 'convTransactions', 'convCredits', 'convJournals',
+                           'convNextCifSeq', 'convNextAccountSeq', 'convNextTxSeq', 'convNextContractSeq',
+                           'lastUpdatedByEmail', 'lastUpdatedByRole', 'updatedAt'
+                         ]) &&
+                         (
+                           existing().classOwnerId == request.auth.uid ||
+                           isAdmin() ||
+                           (isApprovedMember(classId) && isClassRoleplayOpen(classId))
+                         );
+
+        allow delete: if isSignedIn() &&
+                         isValidId(classId) &&
+                         ledgerId == 'main' &&
+                         (existing().classOwnerId == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

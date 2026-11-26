@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="inbi_bone_white">#FFFAF7F0</color>
+    <color name="inbi_sage_green">#FF3E6F5E</color>
+    <color name="inbi_sage_light">#FF639480</color>
+    <color name="inbi_gold">#FFD29B3C</color>
+    <color name="konv_slate">#FF3A5F78</color>
+    <color name="black">#FF1A2923</color>
+    <color name="white">#FFFFFEFA</color>
+</resources>

@@ -1,0 +1,365 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Optional explicit admin marker document keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated admin user UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "ClassRoom": {
+      "title": "ClassRoom",
+      "description": "Classroom roleplay session owned and key-locked by the lecturer for Dual Core Banking INBI.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the lecturer who owns this classroom."
+        },
+        "classCode": {
+          "type": "string",
+          "description": "Classroom code matching document ID (e.g. INBI-PBS-2026)."
+        },
+        "sessionTitle": {
+          "type": "string",
+          "description": "Course or practice session title."
+        },
+        "lecturerName": {
+          "type": "string",
+          "description": "Display name of the supervising lecturer."
+        },
+        "activeScenario": {
+          "type": "string",
+          "description": "Current classroom roleplay scenario instructions."
+        },
+        "appDownloadLink": {
+          "type": "string",
+          "description": "Optional APK or shared web link distributed to students via WhatsApp."
+        },
+        "approvalRequired": {
+          "type": "boolean",
+          "description": "Whether lecturer approval is required before joining roleplay."
+        },
+        "roleplayOpen": {
+          "type": "boolean",
+          "description": "Whether students can currently perform live roleplay writes."
+        },
+        "appKeyShared": {
+          "type": "boolean",
+          "description": "Master switch held by the lecturer; students cannot join or access the ledger while false."
+        },
+        "accessKeySalt": {
+          "type": "string",
+          "description": "Cryptographic hex salt used to hash the lecturer access password."
+        },
+        "accessKeyHash": {
+          "type": "string",
+          "description": "SHA-256 hex digest of salt:password (never plaintext)."
+        },
+        "accessKeyHint": {
+          "type": "string",
+          "description": "Optional non-secret hint displayed to students when locked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "classCode",
+        "sessionTitle",
+        "lecturerName",
+        "approvalRequired",
+        "roleplayOpen",
+        "appKeyShared",
+        "accessKeySalt",
+        "accessKeyHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JoinRequest": {
+      "title": "JoinRequest",
+      "description": "Student permission request to enter classroom roleplay from Android, web, or computer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Student Firebase Auth UID matching document ID."
+        },
+        "classId": {
+          "type": "string",
+          "description": "Parent classroom document ID."
+        },
+        "classOwnerId": {
+          "type": "string",
+          "description": "Denormalized lecturer owner UID from parent ClassRoom."
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Student full name."
+        },
+        "studentEmail": {
+          "type": "string",
+          "description": "Verified student email from Google Sign-In."
+        },
+        "nim": {
+          "type": "string",
+          "description": "Optional student NIM / ID number."
+        },
+        "requestedRole": {
+          "type": "string",
+          "enum": ["CS", "TELLER", "AO", "SUPERVISOR", "NASABAH"],
+          "description": "Roleplay desk requested by the student."
+        },
+        "assignedRole": {
+          "type": "string",
+          "enum": ["CS", "TELLER", "AO", "SUPERVISOR", "NASABAH"],
+          "description": "Roleplay desk assigned or approved by the lecturer."
+        },
+        "devicePlatform": {
+          "type": "string",
+          "enum": ["Android App", "Web / Komputer"],
+          "description": "Device platform used to access the lab."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"],
+          "description": "Approval status controlled by the lecturer."
+        },
+        "verifiedKeyHash": {
+          "type": "string",
+          "description": "SHA-256 key hash verified by the student matching ClassRoom.accessKeyHash."
+        },
+        "reviewerNote": {
+          "type": "string",
+          "description": "Optional note from the lecturer when approving or rejecting."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "classId",
+        "classOwnerId",
+        "studentName",
+        "studentEmail",
+        "requestedRole",
+        "assignedRole",
+        "devicePlatform",
+        "status",
+        "verifiedKeyHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffCredential": {
+      "title": "StaffCredential",
+      "description": "Classroom-scoped staff/demo role credentials stored with salted SHA-256 hashes (never plaintext passwords).",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "Login username matching document ID (e.g. cs_inbi, teller_inbi, ao_inbi, spv_inbi, dosen_pbs)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in core banking header and receipts."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["CS", "TELLER", "AO", "SUPERVISOR", "DOSEN"],
+          "description": "Roleplay staff role."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Bank unit or desk label."
+        },
+        "classId": {
+          "type": "string",
+          "description": "Parent classroom document ID."
+        },
+        "classOwnerId": {
+          "type": "string",
+          "description": "Denormalized lecturer owner UID."
+        },
+        "passwordSalt": {
+          "type": "string",
+          "description": "Cryptographic hex salt for password hashing."
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "SHA-256 hex digest of salt:password (never plaintext)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this credential is active for login."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "username",
+        "displayName",
+        "role",
+        "unit",
+        "classId",
+        "classOwnerId",
+        "passwordSalt",
+        "passwordHash",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClassLedger": {
+      "title": "ClassLedger",
+      "description": "Shared dual core banking ledger state (separated Syariah and Konvensional units) for an approved classroom.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string" },
+        "classOwnerId": { "type": "string" },
+        "customers": { "type": "array" },
+        "transactions": { "type": "array" },
+        "financings": { "type": "array" },
+        "journalEntries": { "type": "array" },
+        "bosmRequests": { "type": "array" },
+        "nextCifSeq": { "type": "integer" },
+        "nextAccountSeq": { "type": "integer" },
+        "nextTxSeq": { "type": "integer" },
+        "nextContractSeq": { "type": "integer" },
+        "convCustomers": { "type": "array" },
+        "convTransactions": { "type": "array" },
+        "convCredits": { "type": "array" },
+        "convJournals": { "type": "array" },
+        "convNextCifSeq": { "type": "integer" },
+        "convNextAccountSeq": { "type": "integer" },
+        "convNextTxSeq": { "type": "integer" },
+        "convNextContractSeq": { "type": "integer" },
+        "lastUpdatedByEmail": { "type": "string" },
+        "lastUpdatedByRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "classId",
+        "classOwnerId",
+        "customers",
+        "transactions",
+        "financings",
+        "journalEntries",
+        "bosmRequests",
+        "nextCifSeq",
+        "nextAccountSeq",
+        "nextTxSeq",
+        "nextContractSeq",
+        "convCustomers",
+        "convTransactions",
+        "convCredits",
+        "convJournals",
+        "convNextCifSeq",
+        "convNextAccountSeq",
+        "convNextTxSeq",
+        "convNextContractSeq",
+        "lastUpdatedByEmail",
+        "lastUpdatedByRole",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyariahRegulation": {
+      "title": "SyariahRegulation",
+      "description": "Searchable Syariah banking regulations, Fatwa DSN-MUI, PSAK Syariah, and SAK reference entries stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "regId": { "type": "string" },
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["PSAK Syariah", "Fatwa DSN-MUI", "SOP & OJK", "SAK Konvensional"]
+        },
+        "relatedModule": { "type": "string" },
+        "summary": { "type": "string" },
+        "journalGuide": { "type": "string" },
+        "keywords": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "authorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "regId",
+        "code",
+        "title",
+        "category",
+        "relatedModule",
+        "summary",
+        "journalGuide",
+        "keywords",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin capability marker collection."
+    },
+    "/syariah_regulations/{regId}": {
+      "schema": { "$ref": "#/entities/SyariahRegulation" },
+      "description": "Searchable PSAK Syariah and banking regulation knowledge base."
+    },
+    "/class_rooms/{classId}": {
+      "schema": { "$ref": "#/entities/ClassRoom" },
+      "description": "Live classroom roleplay sessions created and locked by lecturers."
+    },
+    "/class_rooms/{classId}/join_requests/{studentUid}": {
+      "schema": { "$ref": "#/entities/JoinRequest" },
+      "description": "Student permission requests and role assignments per classroom."
+    },
+    "/class_rooms/{classId}/staff_credentials/{credId}": {
+      "schema": { "$ref": "#/entities/StaffCredential" },
+      "description": "Salted SHA-256 credentials for roleplay demo/staff accounts per classroom."
+    },
+    "/class_rooms/{classId}/ledgers/{ledgerId}": {
+      "schema": { "$ref": "#/entities/ClassLedger" },
+      "description": "Shared core banking simulation ledger document (ledgerId = main)."
+    }
+  }
+}

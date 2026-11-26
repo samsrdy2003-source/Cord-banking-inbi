@@ -1,0 +1,6 @@
+{
+  "name": "Mini Bank INBI",
+  "description": "Laboratorium Mini Bank Syariah Prodi S1 Perbankan Syariah Institut Binamadani Indonesia (INBI) KC Tangerang - Simulasi Operasional BSI, Jurnal PSAK Syariah, dan Asisten Regulasi Syariah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
